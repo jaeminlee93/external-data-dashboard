@@ -1,8 +1,44 @@
 {
   "schema_version": "aleph-t04-evaluation-state-v1",
-  "daily_readings": [],
-  "current_reading": null,
-  "status": null,
+  "daily_readings": [
+    {
+      "record_id": "usd-krw-2026-12-03",
+      "signal_id": "usd-krw",
+      "record_date": "2026-12-03",
+      "normalized_value": 1327.39,
+      "unit": "KRW",
+      "first_fetched_at": "2026-12-03T12:20:24.622Z",
+      "last_fetched_at": "2026-12-03T12:20:24.622Z",
+      "update_count": 1,
+      "raw_ref": "data/raw/2026-12-03.json",
+      "reading": {
+        "signal_id": "usd-krw",
+        "normalized_value": 1327.39,
+        "unit": "KRW",
+        "source_name": "Frankfurter (유럽중앙은행 기준환율)",
+        "source_url": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW",
+        "source_time": "2026-12-02T15:00:00.000Z",
+        "fetched_at": "2026-12-03T12:20:24.622Z",
+        "record_timezone": "Asia/Seoul",
+        "record_date": "2026-12-03"
+      }
+    }
+  ],
+  "current_reading": {
+    "signal_id": "usd-krw",
+    "normalized_value": 1327.39,
+    "unit": "KRW",
+    "source_name": "Frankfurter (유럽중앙은행 기준환율)",
+    "source_url": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW",
+    "source_time": "2026-12-02T15:00:00.000Z",
+    "fetched_at": "2026-12-03T12:20:24.622Z",
+    "record_timezone": "Asia/Seoul",
+    "record_date": "2026-12-03"
+  },
+  "status": {
+    "freshness": "fresh",
+    "error_code": "none"
+  },
   "last_delta": null,
   "last_comparison": {
     "state": "insufficient",
@@ -10,6 +46,13 @@
     "magnitude": null,
     "unit": null
   },
-  "last_run": null,
-  "sequence": 0
+  "last_run": {
+    "fixture_id": null,
+    "virtual_now": "2026-12-03T12:20:24.622Z",
+    "outcome": "success",
+    "error_code": "none",
+    "retry_after_seconds": null
+  },
+  "sequence": 1,
+  "last_live_attempt_at": "2026-12-03T12:20:24.622Z"
 }
