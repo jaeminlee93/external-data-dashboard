@@ -9,12 +9,12 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const SIGNAL_ID = 'usd-krw';
-  const UNIT = 'KRW';
-  const SOURCE_NAME = 'Frankfurter (유럽중앙은행 기준환율)';
-  const SOURCE_URL = 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW';
+  const SIGNAL_ID = 'cisa-kev-count';
+  const UNIT = '건';
+  const SOURCE_NAME = 'CISA KEV 카탈로그 (cisagov/kev-data)';
+  const SOURCE_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json';
   const RECORD_TIMEZONE = 'Asia/Seoul';
-  const LIVE_DEADLINE_MS = 10000;
+  const LIVE_DEADLINE_MS = 20000;
 
   const NORMALIZED_KEYS = Object.freeze([
     'signal_id', 'normalized_value', 'unit', 'source_name', 'source_url',
@@ -102,7 +102,7 @@
     };
   }
 
-  /* 부동소수 오차를 없애기 위해 소수 넷째 자리로 맞춥니다(환율 원자료 정밀도와 같음). */
+  /* 부동소수 오차를 없애기 위해 소수 넷째 자리로 맞춥니다. */
   function roundValue(v) { return Math.round(v * 10000) / 10000; }
 
   /* 같은 signal_id + record_date 는 한 행만 갱신하고, 다음 날짜는 새 행을 만듭니다. */
@@ -122,11 +122,13 @@
       last_fetched_at: reading.fetched_at,
       update_count: old ? (old.update_count || 1) + 1 : 1,
       raw_ref: meta.raw_ref || null,
+      indicators: meta.indicators || null,
       reading: clone(reading)
     };
     if (i >= 0) st.daily_readings[i] = row; else st.daily_readings.push(row);
     st.daily_readings.sort((a, b) => a.record_date.localeCompare(b.record_date));
     st.current_reading = clone(reading);
+    st.current_indicators = meta.indicators || null;
     st.status = { freshness: 'fresh', error_code: 'none' };
     st.last_comparison = comparisonFor(st.daily_readings, row);
     st.last_delta = st.last_comparison.magnitude;
@@ -182,33 +184,28 @@
     catch (_) { return applyError(input, 'schema_error', meta); }
   }
 
-  /* ECB 기준환율은 Frankfurt 시각 16:00 무렵 고시됩니다. 기준일을 그 시각의 UTC ISO 로 바꿉니다. */
-  function ecbPublishTime(dateStr) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) throw new TypeError('source date invalid');
-    const guess = new Date(`${dateStr}T15:00:00Z`);
-    const hourInBerlin = Number(new Intl.DateTimeFormat('en', {
-      timeZone: 'Europe/Berlin', hour: '2-digit', hourCycle: 'h23'
-    }).format(guess));
-    const offsetH = hourInBerlin - 15; // CET=1, CEST=2
-    return new Date(Date.UTC(+dateStr.slice(0, 4), +dateStr.slice(5, 7) - 1, +dateStr.slice(8, 10), 16 - offsetH)).toISOString();
+  function addDays(dateStr, n) {
+    const d = new Date(`${dateStr}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
   }
 
-  /* Frankfurter 원자료 → normalized reading. 형식이 다르면 TypeError(schema_error). */
-  function normalizeFrankfurter(raw, fetchedAtIso) {
-    if (!raw || typeof raw !== 'object') throw new TypeError('response is not an object');
-    if (raw.base !== 'USD') throw new TypeError('base must be USD');
-    if (!raw.rates || typeof raw.rates.KRW !== 'number' || !Number.isFinite(raw.rates.KRW)) {
-      throw new TypeError('rates.KRW must be a number');
+  /* KEV 원자료 → normalized reading. 값 = 카탈로그 총 등재 건수(count). 형식이 다르면 TypeError(schema_error). */
+  function normalizeKev(raw, fetchedAtIso) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new TypeError('response is not an object');
+    if (typeof raw.count !== 'number' || !Number.isInteger(raw.count) || raw.count < 0) throw new TypeError('count must be an integer');
+    if (!Array.isArray(raw.vulnerabilities)) throw new TypeError('vulnerabilities must be an array');
+    if (raw.vulnerabilities.length !== raw.count) throw new TypeError('count does not match vulnerabilities length');
+    if (typeof raw.dateReleased !== 'string' || Number.isNaN(new Date(raw.dateReleased).getTime())) {
+      throw new TypeError('dateReleased must be a date-time');
     }
-    if (typeof raw.date !== 'string') throw new TypeError('date missing');
-    const amount = typeof raw.amount === 'number' ? raw.amount : 1;
     const reading = {
       signal_id: SIGNAL_ID,
-      normalized_value: roundValue(raw.rates.KRW / amount),
+      normalized_value: raw.count,
       unit: UNIT,
       source_name: SOURCE_NAME,
       source_url: SOURCE_URL,
-      source_time: ecbPublishTime(raw.date),
+      source_time: new Date(raw.dateReleased).toISOString(),
       fetched_at: fetchedAtIso,
       record_timezone: RECORD_TIMEZONE,
       record_date: kstDate(fetchedAtIso)
@@ -217,11 +214,47 @@
     return reading;
   }
 
+  /* 보조 지표: 원자료에서 계산해 일별 행 옆에 함께 저장합니다(정규화 값과 분리). */
+  function computeKevIndicators(raw, recordDate) {
+    const v = raw.vulnerabilities;
+    const weekAgo = addDays(recordDate, -6);
+    const weekAhead = addDays(recordDate, 7);
+    const byVendor = {};
+    let ransomware = 0, added7 = 0, due7 = 0;
+    for (const x of v) {
+      if (x.knownRansomwareCampaignUse === 'Known') ransomware += 1;
+      if (typeof x.dateAdded === 'string' && x.dateAdded >= weekAgo && x.dateAdded <= recordDate) added7 += 1;
+      if (typeof x.dueDate === 'string' && x.dueDate >= recordDate && x.dueDate <= weekAhead) due7 += 1;
+      const k = x.vendorProject || '기타';
+      byVendor[k] = (byVendor[k] || 0) + 1;
+    }
+    const recent = v.slice()
+      .sort((a, b) => String(b.dateAdded).localeCompare(String(a.dateAdded)) || String(b.cveID).localeCompare(String(a.cveID)))
+      .slice(0, 10)
+      .map((x) => ({
+        cveID: x.cveID, vendorProject: x.vendorProject, product: x.product,
+        vulnerabilityName: x.vulnerabilityName, dateAdded: x.dateAdded, dueDate: x.dueDate,
+        knownRansomwareCampaignUse: x.knownRansomwareCampaignUse
+      }));
+    const topVendors = Object.entries(byVendor)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 5)
+      .map(([vendor, count]) => ({ vendor, count }));
+    return {
+      catalog_version: raw.catalogVersion || null,
+      ransomware_known: ransomware,
+      added_last_7d: added7,
+      due_within_7d: due7,
+      recent,
+      top_vendors: topVendors
+    };
+  }
+
   return {
     SIGNAL_ID, UNIT, SOURCE_NAME, SOURCE_URL, RECORD_TIMEZONE, LIVE_DEADLINE_MS,
     NORMALIZED_KEYS, ERROR_CODES,
     kstDate, validateNormalizedReading, validateStatus, resetEvaluationState,
     comparisonFor, roundValue, applySuccessfulReading, applyError,
-    classifyHttpStatus, runFixture, ecbPublishTime, normalizeFrankfurter
+    classifyHttpStatus, runFixture, addDays, normalizeKev, computeKevIndicators
   };
 });

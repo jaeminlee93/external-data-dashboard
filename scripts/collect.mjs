@@ -1,4 +1,4 @@
-// 매일 USD/KRW 환율을 받아 data/daily.json 을 갱신하는 수집기
+// 매일 CISA KEV 카탈로그를 받아 data/daily.json 을 갱신하는 수집기
 import { createRequire } from 'node:module';
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -14,10 +14,10 @@ const DEADLINE_MS = Number(process.env.T04_DEADLINE_MS) > 0 ? Number(process.env
 const DAILY_PATH = path.join(DATA_DIR, 'daily.json');
 
 // 원자적 쓰기: 임시 파일에 쓴 뒤 rename
-async function writeJsonAtomic(file, obj) {
+async function writeJsonAtomic(file, obj, compact = false) {
   await mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
-  await writeFile(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+  await writeFile(tmp, (compact ? JSON.stringify(obj) : JSON.stringify(obj, null, 2)) + '\n', 'utf8');
   await rename(tmp, file);
 }
 
@@ -67,14 +67,26 @@ async function fetchReading(fetchedAt) {
     return { code: 'schema_error', meta: { http_status: res.status } };
   }
   try {
-    return { reading: core.normalizeFrankfurter(body, fetchedAt), body, status: res.status };
+    return { reading: core.normalizeKev(body, fetchedAt), body, status: res.status };
   } catch (_) {
     return { code: 'schema_error', meta: { http_status: res.status } };
   }
 }
 
+// 추적 대상(signal_id)이 다른 이전 상태는 이어받지 않는다 (주제 변경 시 섞임 방지)
+function sameSignalOrReset(state) {
+  const rows = Array.isArray(state.daily_readings) ? state.daily_readings : [];
+  const other = rows.some((x) => x.signal_id !== core.SIGNAL_ID) ||
+    (state.current_reading && state.current_reading.signal_id !== core.SIGNAL_ID);
+  if (other) {
+    console.log(`이전 추적 대상 기록을 비웁니다 (현재 대상: ${core.SIGNAL_ID})`);
+    return core.resetEvaluationState();
+  }
+  return state;
+}
+
 async function main() {
-  let state = await loadState();
+  let state = sameSignalOrReset(await loadState());
   const fetchedAt = new Date().toISOString();
   const r = await fetchReading(fetchedAt);
   let summary;
@@ -87,9 +99,10 @@ async function main() {
       fetched_at: fetchedAt,
       http_status: r.status,
       body: r.body
-    });
-    state = core.applySuccessfulReading(state, r.reading, { raw_ref: rawRef, virtual_now: fetchedAt });
-    summary = `수집 성공: ${date} USD/KRW ${r.reading.normalized_value} (행 ${state.daily_readings.length}개)`;
+    }, true);
+    const indicators = core.computeKevIndicators(r.body, date);
+    state = core.applySuccessfulReading(state, r.reading, { raw_ref: rawRef, virtual_now: fetchedAt, indicators });
+    summary = `수집 성공: ${date} KEV ${r.reading.normalized_value}건 (행 ${state.daily_readings.length}개)`;
   } else {
     state = core.applyError(state, r.code, { ...r.meta, virtual_now: fetchedAt });
     const last = state.current_reading ? state.current_reading.normalized_value : '없음';

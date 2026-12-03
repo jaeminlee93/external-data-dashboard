@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>KEV 관제판 · 실제 악용이 확인된 취약점 모니터링</title>
+  <meta name="description" content="CISA KEV 카탈로그 총 등재 건수를 하루 한 번 수집해 저장하고, 장애 상황을 합성 시험값으로 확인하는 정적 대시보드">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#172033" stroke="#243047"/>
+          <path d="M16 6l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V9z" fill="none" stroke="#4C9AFF" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M12.5 16l2.5 2.5 4.5-5" fill="none" stroke="#E8ECF3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-text">
+          <h1>KEV 관제판</h1>
+          <p class="brand-sub">실제 악용이 확인된 취약점 모니터링</p>
+        </div>
+      </div>
+      <dl class="sysbar" aria-label="시스템 상태">
+        <div class="sys-item">
+          <dt>현재 시각</dt>
+          <dd><time id="clock" class="mono-num">----</time></dd>
+        </div>
+        <div class="sys-item">
+          <dt>데이터 상태</dt>
+          <dd><span id="hdr-status" class="pill pill-none"><span class="pill-dot" aria-hidden="true"></span><span class="pill-text">확인 중</span></span></dd>
+        </div>
+        <div class="sys-item">
+          <dt>마지막 수집</dt>
+          <dd id="hdr-last" class="mono-num">—</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="tabs-row">
+      <div class="tabs" role="tablist" aria-label="화면 선택">
+        <button type="button" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="true" tabindex="0" data-hash="live">실시간 관제</button>
+        <button type="button" role="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1" data-hash="test">장애 시험(합성)</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <!-- 탭 1: 실시간 관제 -->
+    <section id="panel-live" role="tabpanel" aria-labelledby="tab-live" tabindex="0">
+      <div id="live-load-error" class="alert alert-critical" role="alert" hidden></div>
+      <div id="live-banner"></div>
+
+      <section class="kpis" id="live-kpis" aria-label="핵심 지표"></section>
+
+      <div class="grid grid-2">
+        <article class="panel" aria-labelledby="live-src-title">
+          <div class="panel-head">
+            <h2 id="live-src-title" class="panel-title">값의 출처와 시각</h2>
+            <span id="live-badge" class="badge" hidden></span>
+          </div>
+          <div id="live-reading" aria-live="polite"><p class="muted">불러오는 중…</p></div>
+        </article>
+
+        <div class="stack">
+        <article class="panel" aria-labelledby="live-cmp-title">
+          <h2 id="live-cmp-title" class="panel-title">전일 대비 계산</h2>
+          <div id="live-compare" aria-live="polite"><p class="muted">불러오는 중…</p></div>
+        </article>
+        <article class="panel" aria-labelledby="live-attempt-title">
+          <h2 id="live-attempt-title" class="panel-title">마지막 수집 시도</h2>
+          <div id="live-attempt" aria-live="polite"><p class="muted">불러오는 중…</p></div>
+          <div class="actions">
+            <button type="button" id="live-reload" class="btn">다시 불러오기</button>
+          </div>
+        </article>
+        </div>
+      </div>
+
+      <article class="panel" aria-labelledby="live-recent-title">
+        <div class="panel-head">
+          <h2 id="live-recent-title" class="panel-title">최근 등재 취약점</h2>
+          <span id="live-recent-meta" class="small"></span>
+        </div>
+        <div id="live-recent"><p class="muted">불러오는 중…</p></div>
+      </article>
+
+      <div class="grid grid-2">
+        <article class="panel" aria-labelledby="live-vendor-title">
+          <h2 id="live-vendor-title" class="panel-title">많이 등재된 벤더 TOP 5</h2>
+          <p class="hint">카탈로그 전체에서 등재 건수가 많은 회사입니다.</p>
+          <div id="live-vendors"><p class="muted">불러오는 중…</p></div>
+        </article>
+        <article class="panel panel-note" aria-labelledby="live-note-title">
+          <h2 id="live-note-title" class="panel-title">플랫폼 기록용</h2>
+          <p class="hint">이 화면의 결과물 URL로 플랫폼 기록 버튼을 누르세요.</p>
+          <div id="live-note"></div>
+        </article>
+
+      </div>
+
+      <article class="panel" aria-labelledby="live-rows-title">
+        <h2 id="live-rows-title" class="panel-title">일별 기록</h2>
+        <div id="live-rows"></div>
+      </article>
+
+      <article class="panel" aria-labelledby="live-raw-title">
+        <h2 id="live-raw-title" class="panel-title">원본·저장값·화면값 대조</h2>
+        <p class="hint">원본 응답의 count, 저장된 normalized_value, 화면에 보이는 값을 날짜별로 맞춰 봅니다.</p>
+        <div id="live-raw"></div>
+      </article>
+
+      <article class="panel" aria-labelledby="live-gloss-title">
+          <h2 id="live-gloss-title" class="panel-title">처음 보는 분을 위한 용어</h2>
+          <dl class="gloss">
+            <div><dt>취약점</dt><dd>프로그램의 보안 구멍입니다.</dd></div>
+            <div><dt>CVE</dt><dd>취약점마다 붙는 공식 번호입니다. 예: CVE-2024-1234</dd></div>
+            <div><dt>KEV</dt><dd>미국 CISA가 '실제로 공격에 쓰인' 취약점만 모은 목록입니다.</dd></div>
+            <div><dt>랜섬웨어 악용</dt><dd>파일을 잠그고 돈을 요구하는 공격에 쓰인 것이 확인된 경우입니다.</dd></div>
+            <div><dt>조치 기한</dt><dd>미국 연방기관이 패치를 끝내야 하는 날짜입니다.</dd></div>
+          </dl>
+        </article>
+    </section>
+
+    <!-- 탭 2: 장애 시험(합성) -->
+    <section id="panel-test" role="tabpanel" aria-labelledby="tab-test" tabindex="0" hidden>
+      <div class="alert alert-info">
+        <strong>합성 시험값만 사용합니다.</strong>
+        실제 기록과 섞이지 않습니다. 브라우저 메모리에서만 동작합니다.
+      </div>
+      <div id="test-load-error" class="alert alert-critical" role="alert" hidden></div>
+
+      <article class="panel" aria-labelledby="test-scn-title">
+        <h2 id="test-scn-title" class="panel-title">시나리오</h2>
+        <p class="hint">버튼을 누르면 초기화 후 단계별로 fixture를 재생합니다.</p>
+        <div class="seg" role="group" aria-label="시나리오 선택" id="scenario-buttons">
+          <button type="button" class="seg-btn" data-scenario="success" aria-pressed="false">정상·일별 저장</button>
+          <button type="button" class="seg-btn" data-scenario="timeout" aria-pressed="false">응답 지연</button>
+          <button type="button" class="seg-btn" data-scenario="auth" aria-pressed="false">인증 거절(401)</button>
+          <button type="button" class="seg-btn" data-scenario="rate_limit" aria-pressed="false">호출 제한(429)</button>
+          <button type="button" class="seg-btn" data-scenario="offline" aria-pressed="false">오프라인</button>
+          <button type="button" class="seg-btn" data-scenario="schema_error" aria-pressed="false">응답 형식 변경</button>
+          <button type="button" class="seg-btn" data-scenario="recovery" aria-pressed="false">오류 뒤 회복</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="test-reset" class="btn btn-quiet">초기화(reset)</button>
+        </div>
+      </article>
+
+      <div class="grid grid-2">
+        <article class="panel" aria-labelledby="test-state-title">
+          <div class="panel-head">
+            <h2 id="test-state-title" class="panel-title">합성 상태</h2>
+            <span id="test-badge" class="badge" hidden></span>
+          </div>
+          <div id="test-status" class="status-line" aria-live="polite" data-freshness="empty" data-error-code="empty" data-row-count="0"></div>
+          <div id="test-error-box"></div>
+          <div id="test-reading"></div>
+        </article>
+
+        <article class="panel" aria-labelledby="test-steps-title">
+          <h2 id="test-steps-title" class="panel-title">단계</h2>
+          <ol id="test-steps" class="steps" aria-live="polite"></ol>
+        </article>
+      </div>
+
+      <article class="panel" aria-labelledby="test-rows-title">
+        <h2 id="test-rows-title" class="panel-title">합성 일별 기록</h2>
+        <div id="test-rows"></div>
+      </article>
+
+      <article class="panel" aria-labelledby="test-check-title">
+        <h2 id="test-check-title" class="panel-title">기대값 대조</h2>
+        <div id="test-check"></div>
+      </article>
+
+      <article class="panel" aria-labelledby="test-fx-title">
+        <h2 id="test-fx-title" class="panel-title">Fixture 정보</h2>
+        <dl class="kv kv-compact">
+          <div><dt>계약 버전</dt><dd>1.1.0</dd></div>
+          <div><dt>패키지 ID</dt><dd><code>aleph-t04-real-information-board-public-contract-v2</code></dd></div>
+        </dl>
+        <p class="hint" id="fx-hash-note">SHA-256은 이 브라우저가 받은 파일 바이트로 직접 계산합니다. manifest 값은 정규화(canonical) JSON 기준이라 다를 수 있습니다.</p>
+        <div id="test-fixtures"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>출처: CISA KEV 카탈로그 (cisagov/kev-data). GitHub Actions가 하루 한 번 수집합니다. 로그인·분석 도구 없음.</p>
+  </footer>
+
+  <script src="./core.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import os from 'node:os';
@@ -80,19 +80,41 @@ test('회복: TIMEOUT 뒤 RECOVER-D2', () => {
   assert.equal(r.current_reading.normalized_value, 120);
 });
 
-const SAMPLE = { amount: 1.0, base: 'USD', date: '2026-12-01', rates: { KRW: 1468.12 } };
+const SAMPLE = {
+  title: 'CISA Catalog of Known Exploited Vulnerabilities',
+  catalogVersion: '2026.12.01',
+  dateReleased: '2026-12-01T18:00:00.000Z',
+  count: 3,
+  vulnerabilities: [
+    { cveID: 'CVE-2026-0003', vendorProject: 'VendorA', product: 'P1', vulnerabilityName: 'A', dateAdded: '2026-12-01', dueDate: '2026-12-08', knownRansomwareCampaignUse: 'Known' },
+    { cveID: 'CVE-2026-0002', vendorProject: 'VendorA', product: 'P2', vulnerabilityName: 'B', dateAdded: '2026-11-20', dueDate: '2026-12-11', knownRansomwareCampaignUse: 'Unknown' },
+    { cveID: 'CVE-2020-0001', vendorProject: 'VendorB', product: 'P3', vulnerabilityName: 'C', dateAdded: '2021-11-03', dueDate: '2022-05-03', knownRansomwareCampaignUse: 'Unknown' }
+  ]
+};
 
-test('normalizeFrankfurter: 정상 / 문자열 값 / rates 없음', () => {
+test('normalizeKev: 정상 / 문자열 count / 배열 없음 / 건수 불일치', () => {
   const at = '2026-12-02T00:07:00.000Z';
-  const r = core.normalizeFrankfurter(SAMPLE, at);
-  assert.equal(r.normalized_value, 1468.12);
-  assert.equal(r.unit, 'KRW');
+  const r = core.normalizeKev(SAMPLE, at);
+  assert.equal(r.normalized_value, 3);
+  assert.equal(r.unit, '건');
   assert.equal(r.signal_id, core.SIGNAL_ID);
   assert.equal(r.source_url, core.SOURCE_URL);
+  assert.equal(r.source_time, '2026-12-01T18:00:00.000Z');
   assert.equal(r.record_date, '2026-12-02');
-  assert.throws(() => core.normalizeFrankfurter({ ...SAMPLE, rates: { KRW: '1468.12' } }, at), TypeError);
-  const { rates, ...noRates } = SAMPLE;
-  assert.throws(() => core.normalizeFrankfurter(noRates, at), TypeError);
+  assert.throws(() => core.normalizeKev({ ...SAMPLE, count: '3' }, at), TypeError);
+  const { vulnerabilities, ...noList } = SAMPLE;
+  assert.throws(() => core.normalizeKev(noList, at), TypeError);
+  assert.throws(() => core.normalizeKev({ ...SAMPLE, count: 4 }, at), TypeError);
+});
+
+test('computeKevIndicators: 랜섬웨어·최근 7일·기한 임박·벤더', () => {
+  const i = core.computeKevIndicators(SAMPLE, '2026-12-02');
+  assert.equal(i.catalog_version, '2026.12.01');
+  assert.equal(i.ransomware_known, 1);
+  assert.equal(i.added_last_7d, 1);
+  assert.equal(i.due_within_7d, 1);
+  assert.equal(i.recent[0].cveID, 'CVE-2026-0003');
+  assert.deepEqual(i.top_vendors[0], { vendor: 'VendorA', count: 2 });
 });
 
 // ---- 수집기 통합 테스트 ----
@@ -125,7 +147,7 @@ const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 test('수집기 통합: 성공 → 429 → 401 → 형식 오류 → 시간 초과 → 오프라인', async (t) => {
   const srv = await startServer();
   const dir = mkdtempSync(path.join(os.tmpdir(), 't04-'));
-  const url = `http://127.0.0.1:${srv.address().port}/v1/latest`;
+  const url = `http://127.0.0.1:${srv.address().port}/kev.json`;
   const daily = path.join(dir, 'daily.json');
   const pending = new Set();
   t.after(() => {
@@ -149,7 +171,9 @@ test('수집기 통합: 성공 → 429 → 401 → 형식 오류 → 시간 초�
     const s = readJson(daily);
     assert.equal(s.daily_readings.length, 1);
     assert.deepEqual(s.status, { freshness: 'fresh', error_code: 'none' });
-    assert.equal(s.current_reading.normalized_value, 1468.12);
+    assert.equal(s.current_reading.normalized_value, 3);
+    assert.equal(s.current_indicators.ransomware_known, 1);
+    assert.equal(s.daily_readings[0].indicators.catalog_version, '2026.12.01');
     assert.equal(s.current_reading.source_url, core.SOURCE_URL);
     assert.ok(s.last_live_attempt_at);
     const date = s.current_reading.record_date;
@@ -193,7 +217,7 @@ test('수집기 통합: 성공 → 429 → 401 → 형식 오류 → 시간 초�
   await t.test('(d) 200 형식 오류 → schema_error', async () => {
     handler = (req, res) => {
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify({ base: 'USD', rates: { KRW: 'x' } }));
+      res.end(JSON.stringify({ ...SAMPLE, count: 'x' }));
     };
     await expectStale('schema_error', 200);
   });
@@ -215,11 +239,31 @@ test('수집기 통합: 성공 → 429 → 401 → 형식 오류 → 시간 초�
     const tmp = await startServer();
     const port = tmp.address().port;
     await new Promise((r) => tmp.close(r));
-    const r = await runCollector(`http://127.0.0.1:${port}/v1/latest`, dir);
+    const r = await runCollector(`http://127.0.0.1:${port}/kev.json`, dir);
     assert.equal(r.code, 0, r.err);
     const s = readJson(daily);
     assert.deepEqual(s.status, { freshness: 'stale', error_code: 'offline' });
     assert.deepEqual(s.daily_readings, good.daily_readings);
     assert.equal(readFileSync(rawPath, 'utf8'), rawBefore);
   });
+});
+
+test('수집기: 다른 signal_id 기록은 비우고 시작', async () => {
+  const srv = await startServer();
+  const dir = mkdtempSync(path.join(os.tmpdir(), 't04-sig-'));
+  try {
+    const old = core.resetEvaluationState();
+    old.daily_readings.push({ signal_id: 'usd-krw', record_date: '2026-12-03', normalized_value: 1468, unit: 'KRW' });
+    old.current_reading = { signal_id: 'usd-krw' };
+    writeFileSync(path.join(dir, 'daily.json'), JSON.stringify(old));
+    handler = (req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(SAMPLE)); };
+    const r = await runCollector(`http://127.0.0.1:${srv.address().port}/kev.json`, dir);
+    assert.equal(r.code, 0, r.err);
+    const s = readJson(path.join(dir, 'daily.json'));
+    assert.equal(s.daily_readings.length, 1);
+    assert.equal(s.daily_readings[0].signal_id, core.SIGNAL_ID);
+  } finally {
+    srv.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -52,7 +52,7 @@
   }
   function mount(id, ...nodes) {
     const box = document.getElementById(id);
-    box.replaceChildren(...nodes.filter(Boolean));
+    box.replaceChildren(...nodes.flat().filter(Boolean));
     return box;
   }
   const $ = (id) => document.getElementById(id);
@@ -70,32 +70,26 @@
     return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second} KST`;
   }
 
-  // ECB 고시 시각 설명 (서머타임이면 CEST)
-  function ecbNote(iso) {
-    const d = new Date(iso);
-    const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', hour: '2-digit', hourCycle: 'h23' }).format(d));
-    const offset = h - d.getUTCHours();
-    const zone = (offset === 2 || offset === -22) ? 'CEST' : 'CET';
-    return `(유럽중앙은행 16:00 ${zone} 고시 기준)`;
-  }
-
-  function fmtNum(v, minD, maxD) {
+  // 정수는 소수점 없이, 정수가 아니면 소수 둘째 자리까지
+  function fmtValue(v) {
     if (typeof v !== 'number' || !Number.isFinite(v)) return String(v);
-    return v.toLocaleString('en-US', { minimumFractionDigits: minD, maximumFractionDigits: maxD == null ? minD : maxD });
+    return v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 });
   }
-  const fmtValue = (v) => fmtNum(v, 2);
   // 부호 표시: 플러스 '+', 마이너스 '−'
-  function fmtSigned(v, minD, maxD) {
-    if (v === 0) return fmtNum(0, minD, maxD);
-    return (v > 0 ? '+' : '−') + fmtNum(Math.abs(v), minD, maxD);
+  function fmtSigned(v) {
+    if (v === 0) return '0';
+    return (v > 0 ? '+' : '−') + fmtValue(Math.abs(v));
   }
   // 앱 자체 반올림 (core와 독립적으로 다시 계산하기 위함)
   const round4 = (v) => Math.round(v * 10000) / 10000;
 
+  function tag(kind, text, title) {
+    return el('span', { class: 'tag is-' + kind, title: title || null, text });
+  }
   function badgeFor(status) {
-    if (!status) return { cls: 'badge badge-empty', text: '기록 없음' };
-    if (status.freshness === 'fresh') return { cls: 'badge badge-fresh', text: '최신' };
-    return { cls: 'badge badge-stale', text: '오래된 값' };
+    if (!status) return { cls: 'badge is-neutral', text: '기록 없음' };
+    if (status.freshness === 'fresh') return { cls: 'badge is-ok', text: '최신' };
+    return { cls: 'badge is-warn', text: '오래된 값' };
   }
   function setBadge(id, status) {
     const b = $(id);
@@ -106,7 +100,7 @@
   }
 
   function table(caption, headers, rows) {
-    return el('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': caption || headers.join(', ') }, [
+    return el('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': caption || headers.map((h) => (Array.isArray(h) ? h[0] : h)).join(', ') }, [
       el('table', null, [
         caption ? el('caption', { text: caption }) : null,
         el('thead', null, el('tr', null, headers.map((h) => {
@@ -120,48 +114,48 @@
   function td(content, cls) {
     return el('td', { class: cls }, content);
   }
-  function kv(pairs) {
-    return el('dl', { class: 'kv' }, pairs.map(([k, v]) => el('div', null, [el('dt', { text: k }), el('dd', null, v)])));
+  function kv(pairs, cls) {
+    return el('dl', { class: 'kv' + (cls ? ' ' + cls : '') }, pairs.map(([k, v]) => el('div', null, [el('dt', { text: k }), el('dd', null, v)])));
+  }
+  function extLink(url, text) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== 'https:') return text || url;
+      return el('a', { href: u.href, target: '_blank', rel: 'noopener noreferrer', text: text || u.href });
+    } catch (_) {
+      return text || String(url);
+    }
   }
 
-  /* 현재 값 카드 (실제·합성 공용) */
+  /* 값의 출처와 시각 (실제·합성 공용) */
   function readingCard(reading, status, opts) {
-    const stale = status && status.freshness === 'stale';
     const unit = reading.unit;
-    const value = el('div', { class: 'hero-value' + (stale ? ' is-stale' : '') }, [
-      opts.live ? el('span', { class: 'hero-prefix', text: '1 USD =' }) : null,
-      el('span', { class: 'hero-num', text: fmtValue(reading.normalized_value) }),
-      el('span', { class: 'hero-unit', text: unit }),
-      stale ? el('span', { class: 'tag tag-stale', text: '오래된 값' }) : null
-    ]);
-    let srcTime;
-    if (reading.source_time) {
-      srcTime = [fmtKst(reading.source_time), opts.live ? el('span', { class: 'small', text: ecbNote(reading.source_time) }) : null];
-    } else {
-      srcTime = el('span', { class: 'muted', text: '원천 시각 없음' });
-    }
-    let src;
-    try {
-      const u = new URL(reading.source_url);
-      src = [el('span', { text: reading.source_name }), el('span', { class: 'small' },
-        u.protocol === 'https:'
-          ? el('a', { href: u.href, target: '_blank', rel: 'noopener noreferrer', text: u.href })
-          : u.href)];
-    } catch (_) {
-      src = reading.source_name;
-    }
-    return [
-      value,
-      kv([
-        ['값', fmtValue(reading.normalized_value)],
-        ['단위', unit],
-        ['출처', src],
-        ['출처 시각', srcTime],
-        ['조회 시각', fmtKst(reading.fetched_at)],
-        ['기준 시간대', 'Asia/Seoul (KST, UTC+9)'],
-        ['기록 날짜', reading.record_date]
-      ])
+    const srcTime = reading.source_time
+      ? [fmtKst(reading.source_time), opts.live ? el('span', { class: 'small', text: '(CISA 카탈로그 발행 시각)' }) : null]
+      : el('span', { class: 'muted', text: '원천 시각 없음' });
+    const src = [el('span', { text: reading.source_name }), el('span', { class: 'small' }, extLink(reading.source_url))];
+    const pairs = [
+      ['값', el('span', { class: 'big', text: fmtValue(reading.normalized_value) })],
+      ['단위', unit],
+      ['출처', src],
+      ['출처 시각', srcTime],
+      ['조회 시각', fmtKst(reading.fetched_at)],
+      ['기준 시간대', 'Asia/Seoul (KST, UTC+9)'],
+      ['기록 날짜', reading.record_date]
     ];
+    if (opts.catalogVersion) pairs.push(['카탈로그 버전', el('code', { text: opts.catalogVersion })]);
+    pairs.push(['상태', status
+      ? [el('code', { text: `${status.freshness} / ${status.error_code}` }), tag(status.freshness === 'fresh' ? 'ok' : 'warn', status.freshness === 'fresh' ? '정상' : '오래된 값')]
+      : '없음']);
+    const out = [];
+    if (opts.hero) {
+      out.push(el('div', { class: 'hero-value' + (status && status.freshness === 'stale' ? ' is-stale' : '') }, [
+        el('span', { class: 'hero-num', text: fmtValue(reading.normalized_value) }),
+        el('span', { class: 'hero-unit', text: unit })
+      ]));
+    }
+    out.push(kv(pairs));
+    return out;
   }
 
   function errorBox(status, run, retryButton) {
@@ -169,14 +163,32 @@
     const info = ERROR_INFO[status.error_code] || { label: status.error_code, next: () => '' };
     return el('div', { class: 'alert alert-warn', role: 'status' }, [
       el('strong', { text: `실패 유형: ${info.label}` }),
-      el('span', { text: info.next(run) }),
+      el('span', { text: `다음 행동: ${info.next(run)}` }),
       el('span', { class: 'small', text: '저장된 값은 마지막 정상값 그대로입니다.' }),
       retryButton ? el('div', { class: 'actions' }, retryButton) : null
     ]);
   }
 
+  /* ---------- 상단 상태 바 ---------- */
+  function tickClock() {
+    const c = $('clock');
+    const now = new Date();
+    c.textContent = fmtKst(now.toISOString());
+    c.setAttribute('datetime', now.toISOString());
+  }
+  function setHeader(st) {
+    const pill = $('hdr-status');
+    let cls = 'pill pill-none', text = '첫 수집 전';
+    if (st && st.status && st.status.freshness === 'fresh') { cls = 'pill pill-ok'; text = '정상 수집'; }
+    else if (st && st.status) { cls = 'pill pill-warn'; text = '오래된 값'; }
+    else if (st === null) { text = '불러오기 실패'; }
+    pill.className = cls;
+    pill.querySelector('.pill-text').textContent = text;
+    $('hdr-last').textContent = st && st.last_live_attempt_at ? fmtKst(st.last_live_attempt_at) : '—';
+  }
+
   /* =========================================================
-   * 탭 1: 실제 데이터
+   * 탭 1: 실시간 관제
    * ========================================================= */
   let liveLoading = false;
 
@@ -214,43 +226,111 @@
   }
 
   function renderLiveUnavailable() {
+    setHeader(null);
     $('live-badge').hidden = true;
+    mount('live-banner');
+    renderKpis(null, null);
     const msg = () => el('p', { class: 'muted', text: '데이터를 불러오지 못했습니다.' });
-    mount('live-reading', msg());
-    mount('live-compare', msg());
-    mount('live-attempt', msg());
-    mount('live-note', msg());
-    mount('live-rows', msg());
-    mount('live-raw', msg());
+    ['live-reading', 'live-compare', 'live-recent', 'live-vendors', 'live-attempt', 'live-note', 'live-rows', 'live-raw'].forEach((id) => mount(id, msg()));
+    $('live-recent-meta').textContent = '';
+  }
+
+  /* KPI 타일 */
+  function kpiTile(o) {
+    return el('article', { class: 'kpi' + (o.primary ? ' kpi-primary' : '') + (o.stale ? ' is-stale' : '') }, [
+      el('h2', { class: 'kpi-label', text: o.label }),
+      el('p', { class: 'kpi-value' }, [
+        el('span', { class: 'kpi-num' + (o.numCls ? ' ' + o.numCls : ''), text: o.value }),
+        o.unit ? el('span', { class: 'kpi-unit', text: o.unit }) : null,
+        o.dir ? el('span', { class: 'kpi-dir muted', text: o.dir }) : null
+      ]),
+      el('p', { class: 'kpi-cap', text: o.cap })
+    ]);
+  }
+
+  function renderKpis(st, ind) {
+    const cur = st && st.current_reading;
+    const stale = !!(st && st.status && st.status.freshness === 'stale');
+    const E = '—';
+    const cnt = (v) => (typeof v === 'number' ? fmtValue(v) : E);
+    const tiles = [];
+    tiles.push(kpiTile({
+      primary: true, stale, label: 'KEV 총 등재',
+      value: cur ? fmtValue(cur.normalized_value) : E, unit: cur ? cur.unit : null, numCls: cur ? null : 'kpi-empty',
+      cap: cur ? `실제 악용이 확인된 취약점 전체 수 (${cur.record_date} 기록)` : '첫 수집 후 표시됩니다.'
+    }));
+    const c = st && st.last_comparison;
+    if (cur && c && c.state === 'comparable') {
+      const word = c.direction === 'increase' ? '증가' : c.direction === 'decrease' ? '감소' : null;
+      tiles.push(kpiTile({
+        label: '전일 대비', value: word ? fmtSigned(c.signed) : '변동 없음', unit: word ? c.unit : null,
+        dir: word, numCls: c.direction === 'increase' ? 'kpi-up' : null,
+        cap: `${c.previous_record_date} 저장값과 비교`
+      }));
+    } else {
+      tiles.push(kpiTile({ label: '전일 대비', value: E, numCls: 'kpi-empty', cap: '둘째 날 수집 후 표시' }));
+    }
+    tiles.push(kpiTile({
+      label: '랜섬웨어 악용 확인', value: cnt(ind && ind.ransomware_known), unit: ind ? '건' : null,
+      numCls: ind ? 'kpi-crit' : 'kpi-empty', cap: '랜섬웨어 공격에 쓰인 것이 확인된 수'
+    }));
+    tiles.push(kpiTile({
+      label: '7일 내 조치 기한', value: cnt(ind && ind.due_within_7d), unit: ind ? '건' : null,
+      numCls: ind ? null : 'kpi-empty', cap: '미국 연방기관 패치 마감일 기준'
+    }));
+    mount('live-kpis', ...tiles);
   }
 
   function renderLive(st) {
     const rows = [...st.daily_readings].sort((a, b) => a.record_date.localeCompare(b.record_date));
     const cur = st.current_reading;
+    const curRow = cur ? rows.find((r) => r.record_date === cur.record_date) : null;
+    const ind = cur ? (st.current_indicators || (curRow && curRow.indicators) || null) : null;
+    const stale = !!(st.status && st.status.freshness === 'stale');
 
-    // 1. 현재 값
+    setHeader(st);
+
+    // 배너
+    if (!cur) {
+      mount('live-banner', el('div', { class: 'alert alert-empty', role: 'status' }, [
+        el('strong', { text: '아직 첫 수집 전입니다.' }),
+        el('span', { class: 'muted', text: 'GitHub Actions가 하루 한 번 KEV를 가져오면 표시됩니다.' })
+      ]));
+    } else if (stale) {
+      const info = ERROR_INFO[st.status.error_code] || { label: st.status.error_code };
+      mount('live-banner', el('div', { class: 'alert alert-warn', role: 'status' }, [
+        el('strong', { text: `수집 실패: ${info.label}` }),
+        el('span', { text: '마지막 정상값을 표시합니다. 아래 "마지막 수집 시도"에서 다음 행동을 확인하세요.' })
+      ]));
+    } else {
+      mount('live-banner');
+    }
+
+    // 1. KPI
+    renderKpis(st, ind);
+
+    // 2. 출처와 시각
     if (!cur) {
       $('live-badge').hidden = true;
       mount('live-reading', el('div', { class: 'empty' }, [
-        el('strong', { text: '아직 첫 수집 전입니다' }),
-        el('span', { class: 'small', text: 'GitHub Actions가 하루 한 번 값을 가져오면 여기에 표시됩니다.' })
+        el('strong', { text: '표시할 값이 없습니다' }),
+        el('span', { class: 'small', text: '첫 수집 뒤 값, 출처, 시각이 여기에 표시됩니다.' })
       ]));
     } else {
       setBadge('live-badge', st.status);
-      const nodes = readingCard(cur, st.status, { live: true });
-      // 실패 상세는 '마지막 수집 시도' 카드에 있고, 여기서는 유형만 짧게 표시
-      const stale = st.status && st.status.freshness === 'stale';
-      const info = stale ? (ERROR_INFO[st.status.error_code] || { label: st.status.error_code }) : null;
-      mount('live-reading', stale ? el('p', { class: 'alert alert-warn', role: 'status', text: `수집 실패: ${info.label} · 마지막 정상값을 표시합니다.` }) : null, ...nodes);
+      mount('live-reading', readingCard(cur, st.status, { live: true, catalogVersion: ind && ind.catalog_version }));
     }
 
-    // 2. 전일 대비
+    // 3. 최근 등재
+    renderRecent(ind, cur);
+    // 4. 벤더
+    renderVendors(ind);
+    // 5. 전일 대비
     renderLiveCompare(st, rows);
-
-    // 5. 마지막 수집 시도
+    // 8. 마지막 수집 시도
     renderLiveAttempt(st);
 
-    // 6. 플랫폼 기록용
+    // 9. 플랫폼 기록용
     mount('live-note', cur ? el('dl', { class: 'kv kv-compact' }, [
       ['source_url', el('code', { text: cur.source_url })],
       ['source_time', el('code', { text: cur.source_time || 'null' })],
@@ -259,16 +339,16 @@
     ].map(([k, v]) => el('div', null, [el('dt', { text: k }), el('dd', null, v)])))
       : el('p', { class: 'muted', text: '첫 수집 뒤 표시됩니다.' }));
 
-    // 3. 일별 기록
+    // 6. 일별 기록
     if (!rows.length) {
       mount('live-rows', el('p', { class: 'muted', text: '아직 저장된 행이 없습니다.' }));
     } else {
       mount('live-rows', table('같은 날짜는 한 행만 갱신, 다음 날짜는 새 행', [
-        '기록 날짜', ['값', 'num'], '단위', '출처 시각', '처음 조회', '마지막 조회', ['갱신 횟수', 'num'], 'record_id'
-      ], rows.map((r) => el('tr', null, [
+        '기록 날짜', ['총 등재(건)', 'num'], ['랜섬웨어', 'num'], '출처 시각', '처음 조회', '마지막 조회', ['갱신 횟수', 'num'], 'record_id'
+      ], rows.slice().reverse().map((r) => el('tr', null, [
         td(r.record_date),
         td(fmtValue(r.normalized_value), 'num'),
-        td(r.unit),
+        td(r.indicators && typeof r.indicators.ransomware_known === 'number' ? fmtValue(r.indicators.ransomware_known) : '—', 'num'),
         td(r.reading && r.reading.source_time ? fmtKst(r.reading.source_time) : '없음', 'time'),
         td(fmtKst(r.first_fetched_at), 'time'),
         td(fmtKst(r.last_fetched_at), 'time'),
@@ -277,26 +357,71 @@
       ]))));
     }
 
-    // 4. 원본 대조
+    // 7. 원본 대조
     renderLiveRaw(rows);
+  }
+
+  function renderRecent(ind, cur) {
+    const meta = $('live-recent-meta');
+    if (!ind || !Array.isArray(ind.recent) || !ind.recent.length) {
+      meta.textContent = '';
+      mount('live-recent', el('p', { class: 'muted', text: cur ? '저장된 최근 등재 목록이 없습니다.' : '첫 수집 뒤 최근 등재 10건이 표시됩니다.' }));
+      return;
+    }
+    const from = Core.addDays(cur.record_date, -6);
+    meta.textContent = typeof ind.added_last_7d === 'number' ? `최근 7일 신규 ${fmtValue(ind.added_last_7d)}건 · 최신 10건 표시` : '최신 10건 표시';
+    const trs = ind.recent.map((x) => {
+      const isNew = typeof x.dateAdded === 'string' && x.dateAdded >= from && x.dateAdded <= cur.record_date;
+      const cveOk = typeof x.cveID === 'string' && /^CVE-\d{4}-\d{4,}$/.test(x.cveID);
+      const ransom = x.knownRansomwareCampaignUse === 'Known';
+      return el('tr', { class: isNew ? 'is-fresh-row' : null }, [
+        td(el('span', { class: 'cell-stack' }, [x.dateAdded || '—', isNew ? el('span', null, tag('new', '신규')) : null])),
+        td(cveOk ? el('a', { class: 'cve', href: `https://nvd.nist.gov/vuln/detail/${x.cveID}`, target: '_blank', rel: 'noopener noreferrer', text: x.cveID }) : el('span', { class: 'cve', text: String(x.cveID) })),
+        td(el('span', { class: 'cell-stack' }, [el('span', { text: x.vendorProject || '—' }), el('span', { class: 'small', text: x.product || '' })])),
+        td(x.vulnerabilityName || '—', 'wrap'),
+        td(x.dueDate || '—'),
+        td(ransom ? tag('crit', '확인됨') : tag('neutral', '미확인'))
+      ]);
+    });
+    mount('live-recent', table('새로 등재된 순서. 왼쪽 파란 선과 "신규"는 기록 날짜 기준 최근 7일 등재', [
+      '등재일', 'CVE', '벤더 · 제품', '취약점 이름', '조치 기한', '랜섬웨어'
+    ], trs));
+  }
+
+  function renderVendors(ind) {
+    const list = ind && Array.isArray(ind.top_vendors) ? ind.top_vendors : [];
+    if (!list.length) {
+      mount('live-vendors', el('p', { class: 'muted', text: '첫 수집 뒤 표시됩니다.' }));
+      return;
+    }
+    const max = Math.max(...list.map((v) => v.count), 1);
+    mount('live-vendors', el('ol', { class: 'bars', 'aria-label': '벤더별 등재 건수' }, list.map((v) => {
+      const fill = el('span', { class: 'bar-fill' });
+      fill.style.width = `${Math.max(2, Math.round((v.count / max) * 100))}%`; // CSSOM: CSP 허용
+      return el('li', { class: 'bar-row' }, [
+        el('span', { class: 'bar-name', title: v.vendor, text: v.vendor }),
+        el('span', { class: 'bar-track', 'aria-hidden': 'true' }, fill),
+        el('span', { class: 'bar-count', text: `${fmtValue(v.count)}건` })
+      ]);
+    })));
   }
 
   function renderLiveCompare(st, rows) {
     const c = st.last_comparison;
     const out = [];
-    if (c && c.state === 'comparable') {
-      const word = c.direction === 'increase' ? '상승' : c.direction === 'decrease' ? '하락' : null;
+    if (c && c.state === 'comparable' && st.current_reading) {
+      const word = c.direction === 'increase' ? '증가' : c.direction === 'decrease' ? '감소' : null;
       out.push(el('p', { class: 'delta' + (c.direction === 'increase' ? ' delta-up' : c.direction === 'decrease' ? ' delta-down' : '') },
-        word ? `${fmtSigned(c.signed, 2, 4)} ${c.unit} (${word})` : '변동 없음'));
-      const curRow = rows.find((r) => r.record_date > c.previous_record_date && st.current_reading && r.record_date === st.current_reading.record_date) || rows[rows.length - 1];
+        word ? `${fmtSigned(c.signed)}${c.unit} (${word})` : '변동 없음'));
+      const curRow = rows.find((r) => r.record_date === st.current_reading.record_date) || rows[rows.length - 1];
       out.push(el('p', { class: 'formula' }, [
-        '현재 저장값 − 이전 날짜 저장값 = ',
-        `${fmtNum(curRow.normalized_value, 2, 4)} (${curRow.record_date}) − ${fmtNum(c.previous_value, 2, 4)} (${c.previous_record_date}) = ${fmtSigned(c.signed, 2, 4)} ${c.unit}`
+        '오늘 저장값 − 이전 날짜 저장값 = ', el('br'),
+        el('b', { text: `${fmtValue(curRow.normalized_value)} (${curRow.record_date}) − ${fmtValue(c.previous_value)} (${c.previous_record_date}) = ${fmtSigned(c.signed)}${c.unit}` })
       ]));
     } else if (c && c.state === 'unit_mismatch') {
       out.push(el('p', { class: 'muted', text: '이전 기록과 단위가 달라 비교하지 않습니다.' }));
     } else {
-      out.push(el('p', { class: 'muted', text: '비교할 이전 날짜 기록이 아직 없습니다 (둘째 날 수집 후 표시)' }));
+      out.push(el('p', { class: 'muted', text: '비교할 이전 날짜 기록이 아직 없습니다. 둘째 날 수집 후 표시됩니다.' }));
     }
 
     // 저장값으로 독립 재계산
@@ -306,23 +431,24 @@
       const mine = round4(last.normalized_value - prev.normalized_value);
       const theirs = c && c.state === 'comparable' ? c.signed : null;
       const ok = theirs !== null && mine === theirs;
-      out.push(el('p', { class: 'small' }, [
-        `저장값으로 다시 계산: ${fmtNum(last.normalized_value, 2, 4)} − ${fmtNum(prev.normalized_value, 2, 4)} = ${fmtSigned(mine, 2, 4)} `,
-        el('span', { class: 'tag ' + (ok ? 'tag-ok' : 'tag-bad'), text: ok ? '일치' : '불일치' })
+      out.push(el('p', { class: 'check-line' }, [
+        `저장값으로 다시 계산: ${fmtValue(last.normalized_value)} − ${fmtValue(prev.normalized_value)} = ${fmtSigned(mine)}`,
+        tag(ok ? 'ok' : 'crit', ok ? '일치' : '불일치')
       ]));
     } else {
       out.push(el('p', { class: 'small', text: '저장값으로 다시 계산: 저장된 날짜가 둘 이상일 때 표시' }));
     }
+    out.push(el('p', { class: 'note', text: 'KEV는 항목이 거의 지워지지 않습니다. 그래서 증가분 ≈ 새로 악용이 확인된 취약점 수입니다.' }));
     mount('live-compare', ...out);
   }
 
   function renderLiveAttempt(st) {
     const run = st.last_run;
-    const outcomeText = !run ? '기록 없음' : run.outcome === 'success' ? '성공' : '실패';
+    const outcome = !run ? el('span', { class: 'muted', text: '기록 없음' }) : run.outcome === 'success' ? tag('ok', '성공') : tag('warn', '실패');
     const pairs = [
       ['시도 시각', fmtKst(st.last_live_attempt_at)],
-      ['결과', outcomeText],
-      ['상태', st.status ? `${st.status.freshness} / ${st.status.error_code}` : '없음']
+      ['결과', outcome],
+      ['상태', st.status ? el('code', { text: `${st.status.freshness} / ${st.status.error_code}` }) : '없음']
     ];
     if (run && run.http_status != null) pairs.push(['HTTP 상태', String(run.http_status)]);
     mount('live-attempt', kv(pairs), errorBox(st.status, run, null));
@@ -339,42 +465,56 @@
       if (!url) return { row: r, error: '원본 경로 없음' };
       try {
         const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) return { row: r, error: `원본 없음 (HTTP ${res.status})` };
+        if (!res.ok) return { row: r, error: `원본 없음 (HTTP ${res.status})`, url };
         return { row: r, raw: await res.json(), url };
       } catch (e) {
-        return { row: r, error: '원본을 불러오지 못함' };
+        return { row: r, error: '원본을 불러오지 못함', url };
       }
     }));
 
-    const trs = results.map(({ row, raw, error }) => {
+    const trs = results.slice().reverse().map(({ row, raw, error }) => {
       const shown = fmtValue(row.normalized_value);
       if (error) {
         return el('tr', null, [td(row.record_date), td(el('span', { class: 'muted', text: error }), 'num'),
-          td(String(row.normalized_value), 'num'), td(shown, 'num'), td(el('span', { class: 'tag tag-bad', text: '원본 없음' }))]);
+          td(String(row.normalized_value), 'num'), td(shown, 'num'), td(tag('crit', '원본 없음'))]);
       }
       const body = raw && raw.body;
-      const krw = body && body.rates ? body.rates.KRW : undefined;
-      const amount = body && typeof body.amount === 'number' ? body.amount : 1;
-      const rawOk = typeof krw === 'number' && round4(krw / amount) === row.normalized_value;
+      const count = body && typeof body.count === 'number' ? body.count : undefined;
+      const rawOk = count === row.normalized_value;
       const shownOk = Number(shown.replace(/,/g, '')) === Math.round(row.normalized_value * 100) / 100;
       const ok = rawOk && shownOk;
       return el('tr', null, [
         td(row.record_date),
-        td(typeof krw === 'number' ? String(krw) + (amount !== 1 ? ` (÷${amount})` : '') : '없음', 'num'),
+        td(count === undefined ? '없음' : String(count), 'num'),
         td(String(row.normalized_value), 'num'),
         td(shown, 'num'),
-        td(el('span', { class: 'tag ' + (ok ? 'tag-ok' : 'tag-bad'), text: ok ? '일치' : '불일치' }))
+        td(tag(ok ? 'ok' : 'crit', ok ? '일치' : '불일치'))
       ]);
     });
 
-    const details = results.map(({ row, raw, url, error }) => el('details', null, [
-      el('summary', { text: `원본 JSON · ${row.record_date}` + (url ? ` (${url})` : '') }),
-      error ? el('pre', { text: error }) : el('pre', { text: JSON.stringify(raw, null, 2) })
-    ]));
+    const details = results.slice().reverse().map(({ row, raw, url, error }) => {
+      const body = raw && raw.body;
+      const content = error
+        ? [el('p', { class: 'muted', text: error })]
+        : [kv([
+          ['title', body && body.title != null ? String(body.title) : '없음'],
+          ['catalogVersion', body && body.catalogVersion != null ? el('code', { text: String(body.catalogVersion) }) : '없음'],
+          ['dateReleased', body && body.dateReleased ? [el('code', { text: String(body.dateReleased) }), el('span', { class: 'small', text: fmtKst(body.dateReleased) })] : '없음'],
+          ['count', body && body.count != null ? el('code', { text: String(body.count) }) : '없음'],
+          ['vulnerabilities 개수', body && Array.isArray(body.vulnerabilities) ? `${fmtValue(body.vulnerabilities.length)}개` : '없음'],
+          ['fetched_at', raw.fetched_at ? fmtKst(raw.fetched_at) : '없음'],
+          ['http_status', raw.http_status != null ? String(raw.http_status) : '없음']
+        ], 'kv-compact')];
+      if (url) content.push(el('p', { class: 'small' }, ['전체 원본: ', el('a', { href: url, target: '_blank', rel: 'noopener', text: url.replace(/^\.\//, '') }), ' (약 2MB)']));
+      return el('details', null, [
+        el('summary', { text: `원본 요약 · ${row.record_date}` }),
+        el('div', { class: 'details-body' }, content)
+      ]);
+    });
 
     mount('live-raw',
-      table('화면 표시값은 저장값을 소수 둘째 자리로 맞춘 값', [
-        '기록 날짜', ['원본 응답 rates.KRW', 'num'], ['저장값 normalized_value', 'num'], ['화면 표시값', 'num'], '일치 여부'
+      table('화면 표시값은 저장값을 천 단위 쉼표로 표시한 값', [
+        '기록 날짜', ['원본 count', 'num'], ['저장값 normalized_value', 'num'], ['화면 표시값', 'num'], '일치 여부'
       ], trs),
       el('div', null, details));
   }
@@ -592,7 +732,7 @@
     if (s.status && s.status.freshness === 'stale' && sc && sc.failure) {
       const isRecovery = !!sc.retryWith && test.awaitingRetry;
       const btn = el('button', {
-        type: 'button', class: isRecovery ? 'primary-btn primary-btn-lg' : 'primary-btn', id: 'test-retry',
+        type: 'button', class: isRecovery ? 'btn-primary btn-lg' : 'btn-primary', id: 'test-retry',
         disabled: test.running, onclick: () => retry()
       }, '다시 시도');
       const hint = isRecovery
@@ -608,7 +748,7 @@
     }
 
     // 현재 값
-    if (s.current_reading) mount('test-reading', ...readingCard(s.current_reading, s.status, { live: false }));
+    if (s.current_reading) mount('test-reading', ...readingCard(s.current_reading, s.status, { live: false, hero: true }));
     else mount('test-reading', el('div', { class: 'empty' }, [
       el('strong', { text: '시험 전입니다' }),
       el('span', { class: 'small', text: '위에서 시나리오를 고르세요.' })
@@ -628,7 +768,7 @@
         el('span', { class: 'step-desc', text: f ? f.fx.description_ko : '' }),
         el('span', { class: 'step-result' }, step
           ? [`${step.actual.freshness} / ${step.actual.error_code} · 행 ${step.actual.row_count}개 · 값 ${step.actual.stored_value} `,
-            el('span', { class: 'tag ' + (step.pass ? 'tag-ok' : 'tag-bad'), text: step.pass ? '통과' : '불일치' })]
+            el('span', { class: 'tag ' + (step.pass ? 'is-ok' : 'is-crit'), text: step.pass ? '통과' : '불일치' })]
           : '대기')
       ]));
     }
@@ -645,7 +785,7 @@
     // 합성 일별 기록
     const cmp = s.last_comparison;
     const deltaText = cmp && cmp.state === 'comparable'
-      ? `전일 대비 ${fmtSigned(cmp.signed, 0, 4)} ${cmp.unit} (${cmp.previous_record_date} → ${s.current_reading.record_date})`
+      ? `전일 대비 ${fmtSigned(cmp.signed)} ${cmp.unit} (${cmp.previous_record_date} → ${s.current_reading.record_date})`
       : '전일 대비: 비교할 이전 날짜 기록 없음';
     if (!s.daily_readings.length) {
       mount('test-rows', el('p', { class: 'muted', text: '저장된 합성 행이 없습니다.' }));
@@ -670,7 +810,7 @@
           td(el('code', { text: x.fixture_id })),
           td(sum(x.expected)),
           td(sum(x.actual)),
-          td(el('span', { class: 'tag ' + (x.pass ? 'tag-ok' : 'tag-bad'), title: x.fails.join(', ') || null, text: x.pass ? '통과' : '불일치' }))
+          td(el('span', { class: 'tag ' + (x.pass ? 'is-ok' : 'is-crit'), title: x.fails.join(', ') || null, text: x.pass ? '통과' : '불일치' }))
         ]))));
     }
 
@@ -728,6 +868,8 @@
   // 자동화용 공개 API
   window.T04App = { runScenario, retry, reset, getTestState };
 
+  tickClock();
+  setInterval(tickClock, 1000);
   fromHash();
   renderTest();
   loadLive();

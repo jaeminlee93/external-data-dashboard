@@ -1,0 +1,8 @@
+{
+  "name": "external-data-dashboard",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "collect": "node scripts/collect.mjs"
+  }
+}
