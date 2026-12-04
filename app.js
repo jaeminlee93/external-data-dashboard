@@ -343,9 +343,15 @@
     if (!rows.length) {
       mount('live-rows', el('p', { class: 'muted', text: '아직 저장된 행이 없습니다.' }));
     } else {
-      mount('live-rows', table('같은 날짜는 한 행만 갱신, 다음 날짜는 새 행', [
+      const demo = dummyDayTwo(rows);
+      const demoRows = demo ? [el('tr', { class: 'is-dummy-row' }, [
+        td(el('span', { class: 'cell-stack' }, [demo.fake.record_date, el('span', null, tag('warn', '더미'))])),
+        td(fmtValue(demo.fake.normalized_value), 'num'), td('—', 'num'), td('더미 예시', 'time'), td('—', 'time'), td('—', 'time'), td('—', 'num'),
+        td(el('span', { class: 'small', text: '저장되지 않음' }))
+      ])] : [];
+      mount('live-rows', table('같은 날짜는 한 행만 갱신, 다음 날짜는 새 행. "더미" 행은 실제 기록이 아닌 예시', [
         '기록 날짜', ['총 등재(건)', 'num'], ['랜섬웨어', 'num'], '출처 시각', '처음 조회', '마지막 조회', ['갱신 횟수', 'num'], 'record_id'
-      ], rows.slice().reverse().map((r) => el('tr', null, [
+      ], demoRows.concat(rows.slice().reverse().map((r) => el('tr', null, [
         td(r.record_date),
         td(fmtValue(r.normalized_value), 'num'),
         td(r.indicators && typeof r.indicators.ransomware_known === 'number' ? fmtValue(r.indicators.ransomware_known) : '—', 'num'),
@@ -354,7 +360,7 @@
         td(fmtKst(r.last_fetched_at), 'time'),
         td(String(r.update_count), 'num'),
         td(el('code', { text: r.record_id }))
-      ]))));
+      ])))));
     }
 
     // 7. 원본 대조
@@ -406,6 +412,26 @@
     })));
   }
 
+
+  /* 더미 예시: 실제 기록이 1건뿐일 때만, 둘째 날 계산 방식을 보여 주는 표시용 값.
+     저장 파일에는 쓰지 않고 실제 기록과 구분해 '더미'로 표시합니다. */
+  const DUMMY_DELTA = 3;
+  function dummyDayTwo(rows) {
+    if (rows.length !== 1) return null;
+    const real = rows[0];
+    const fake = {
+      signal_id: real.signal_id, record_date: Core.addDays(real.record_date, 1),
+      normalized_value: real.normalized_value + DUMMY_DELTA, unit: real.unit
+    };
+    const c = Core.comparisonFor([real, fake], fake);
+    const panel = el('div', { class: 'alert alert-warn', role: 'note' }, [
+      el('strong', { text: '더미 예시 (실제 기록 아님)' }),
+      el('span', { text: `둘째 날 값을 가정한 계산 예시입니다: ${fmtValue(fake.normalized_value)} (${fake.record_date}, 더미) − ${fmtValue(real.normalized_value)} (${real.record_date}, 실제) = ${fmtSigned(c.signed)}${c.unit}` }),
+      el('span', { class: 'small', text: '실제 둘째 날 기록이 저장되면 이 예시는 자동으로 사라집니다.' })
+    ]);
+    return { fake, panel };
+  }
+
   function renderLiveCompare(st, rows) {
     const c = st.last_comparison;
     const out = [];
@@ -439,6 +465,8 @@
       out.push(el('p', { class: 'small', text: '저장값으로 다시 계산: 저장된 날짜가 둘 이상일 때 표시' }));
     }
     out.push(el('p', { class: 'note', text: 'KEV는 항목이 거의 지워지지 않습니다. 그래서 증가분 ≈ 새로 악용이 확인된 취약점 수입니다.' }));
+    const demo = dummyDayTwo(rows);
+    if (demo) out.push(demo.panel);
     mount('live-compare', ...out);
   }
 
