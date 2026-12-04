@@ -5,18 +5,27 @@
       "record_id": "cisa-kev-count-2026-12-04",
       "signal_id": "cisa-kev-count",
       "record_date": "2026-12-04",
-      "normalized_value": 1810,
+      "normalized_value": 1811,
       "unit": "건",
       "first_fetched_at": "2026-12-03T23:48:27.788Z",
-      "last_fetched_at": "2026-12-03T23:48:27.788Z",
-      "update_count": 1,
+      "last_fetched_at": "2026-12-04T13:25:47.725Z",
+      "update_count": 2,
       "raw_ref": "data/raw/2026-12-04.json",
       "indicators": {
-        "catalog_version": "2026.11.30",
+        "catalog_version": "2026.12.03",
         "ransomware_known": 362,
-        "added_last_7d": 2,
+        "added_last_7d": 3,
         "due_within_7d": 2,
         "recent": [
+          {
+            "cveID": "CVE-2026-87887",
+            "vendorProject": "Acronis",
+            "product": "Acronis Backup",
+            "vulnerabilityName": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+            "dateAdded": "2026-12-03",
+            "dueDate": "2026-12-17",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
           {
             "cveID": "CVE-2026-61500",
             "vendorProject": "Rejetto",
@@ -97,15 +106,6 @@
             "dateAdded": "2026-11-25",
             "dueDate": "2026-12-09",
             "knownRansomwareCampaignUse": "Unknown"
-          },
-          {
-            "cveID": "CVE-2026-133303",
-            "vendorProject": "Mitel",
-            "product": "MiCollab",
-            "vulnerabilityName": "Mitel MiCollab XML Injection Vulnerability",
-            "dateAdded": "2026-11-25",
-            "dueDate": "2026-11-28",
-            "knownRansomwareCampaignUse": "Unknown"
           }
         ],
         "top_vendors": [
@@ -133,12 +133,12 @@
       },
       "reading": {
         "signal_id": "cisa-kev-count",
-        "normalized_value": 1810,
+        "normalized_value": 1811,
         "unit": "건",
         "source_name": "CISA KEV 카탈로그 (cisagov/kev-data)",
         "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
-        "source_time": "2026-11-30T19:44:39.273Z",
-        "fetched_at": "2026-12-03T23:48:27.788Z",
+        "source_time": "2026-12-03T17:50:29.360Z",
+        "fetched_at": "2026-12-04T13:25:47.725Z",
         "record_timezone": "Asia/Seoul",
         "record_date": "2026-12-04"
       }
@@ -146,12 +146,12 @@
   ],
   "current_reading": {
     "signal_id": "cisa-kev-count",
-    "normalized_value": 1810,
+    "normalized_value": 1811,
     "unit": "건",
     "source_name": "CISA KEV 카탈로그 (cisagov/kev-data)",
     "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
-    "source_time": "2026-11-30T19:44:39.273Z",
-    "fetched_at": "2026-12-03T23:48:27.788Z",
+    "source_time": "2026-12-03T17:50:29.360Z",
+    "fetched_at": "2026-12-04T13:25:47.725Z",
     "record_timezone": "Asia/Seoul",
     "record_date": "2026-12-04"
   },
@@ -168,18 +168,27 @@
   },
   "last_run": {
     "fixture_id": null,
-    "virtual_now": "2026-12-03T23:48:27.788Z",
+    "virtual_now": "2026-12-04T13:25:47.725Z",
     "outcome": "success",
     "error_code": "none",
     "retry_after_seconds": null
   },
-  "sequence": 1,
+  "sequence": 2,
   "current_indicators": {
-    "catalog_version": "2026.11.30",
+    "catalog_version": "2026.12.03",
     "ransomware_known": 362,
-    "added_last_7d": 2,
+    "added_last_7d": 3,
     "due_within_7d": 2,
     "recent": [
+      {
+        "cveID": "CVE-2026-87887",
+        "vendorProject": "Acronis",
+        "product": "Acronis Backup",
+        "vulnerabilityName": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+        "dateAdded": "2026-12-03",
+        "dueDate": "2026-12-17",
+        "knownRansomwareCampaignUse": "Unknown"
+      },
       {
         "cveID": "CVE-2026-61500",
         "vendorProject": "Rejetto",
@@ -260,15 +269,6 @@
         "dateAdded": "2026-11-25",
         "dueDate": "2026-12-09",
         "knownRansomwareCampaignUse": "Unknown"
-      },
-      {
-        "cveID": "CVE-2026-133303",
-        "vendorProject": "Mitel",
-        "product": "MiCollab",
-        "vulnerabilityName": "Mitel MiCollab XML Injection Vulnerability",
-        "dateAdded": "2026-11-25",
-        "dueDate": "2026-11-28",
-        "knownRansomwareCampaignUse": "Unknown"
       }
     ],
     "top_vendors": [
@@ -294,5 +294,5 @@
       }
     ]
   },
-  "last_live_attempt_at": "2026-12-03T23:48:27.788Z"
+  "last_live_attempt_at": "2026-12-04T13:25:47.725Z"
 }
