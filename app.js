@@ -344,12 +344,16 @@
       mount('live-rows', el('p', { class: 'muted', text: '아직 저장된 행이 없습니다.' }));
     } else {
       mount('live-rows', table('같은 날짜는 한 행만 갱신, 다음 날짜는 새 행', [
-        '기록 날짜', ['총 등재(건)', 'num'], ['랜섬웨어', 'num'], '출처 시각', '처음 조회', '마지막 조회', ['갱신 횟수', 'num'], 'record_id'
+        '기록 날짜', ['값', 'num'], '단위', '출처', '출처 시각', ['랜섬웨어', 'num'], '처음 조회', '마지막 조회', ['갱신 횟수', 'num'], 'record_id'
       ], rows.slice().reverse().map((r) => el('tr', null, [
         td(r.record_date),
         td(fmtValue(r.normalized_value), 'num'),
-        td(r.indicators && typeof r.indicators.ransomware_known === 'number' ? fmtValue(r.indicators.ransomware_known) : '—', 'num'),
+        td(r.unit),
+        td(r.reading && r.reading.source_url
+          ? el('a', { href: r.reading.source_url, target: '_blank', rel: 'noopener noreferrer', title: r.reading.source_url, text: 'CISA KEV (cisagov/kev-data)' })
+          : '없음'),
         td(r.reading && r.reading.source_time ? fmtKst(r.reading.source_time) : '없음', 'time'),
+        td(r.indicators && typeof r.indicators.ransomware_known === 'number' ? fmtValue(r.indicators.ransomware_known) : '—', 'num'),
         td(fmtKst(r.first_fetched_at), 'time'),
         td(fmtKst(r.last_fetched_at), 'time'),
         td(String(r.update_count), 'num'),
