@@ -142,44 +142,216 @@
         "record_timezone": "Asia/Seoul",
         "record_date": "2026-12-04"
       }
+    },
+    {
+      "record_id": "cisa-kev-count-2026-12-05",
+      "signal_id": "cisa-kev-count",
+      "record_date": "2026-12-05",
+      "normalized_value": 1814,
+      "unit": "건",
+      "first_fetched_at": "2026-12-05T00:51:52.296Z",
+      "last_fetched_at": "2026-12-05T00:51:52.296Z",
+      "update_count": 1,
+      "raw_ref": "data/raw/2026-12-05.json",
+      "indicators": {
+        "catalog_version": "2026.12.04",
+        "ransomware_known": 362,
+        "added_last_7d": 6,
+        "due_within_7d": 5,
+        "recent": [
+          {
+            "cveID": "CVE-2026-80326",
+            "vendorProject": "Ping Identity",
+            "product": "PingIDM",
+            "vulnerabilityName": "Ping Identity PingIDM Improper Preservation of Permissions Vulnerability",
+            "dateAdded": "2026-12-04",
+            "dueDate": "2026-12-07",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-80325",
+            "vendorProject": "Ping Identity",
+            "product": "PingIDM",
+            "vulnerabilityName": "Ping Identity PingIDM Incorrect Permission Assignment for Critical Resource Vulnerability",
+            "dateAdded": "2026-12-04",
+            "dueDate": "2026-12-07",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-139934",
+            "vendorProject": "Microsoft",
+            "product": "Azure API Management (APIM)",
+            "vulnerabilityName": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
+            "dateAdded": "2026-12-04",
+            "dueDate": "2026-12-07",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-87887",
+            "vendorProject": "Acronis",
+            "product": "Acronis Backup",
+            "vulnerabilityName": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+            "dateAdded": "2026-12-03",
+            "dueDate": "2026-12-17",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-61500",
+            "vendorProject": "Rejetto",
+            "product": "HTTP File Server (HFS)",
+            "vulnerabilityName": "Rejetto HTTP File Server (HFS) Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG) Vulnerability",
+            "dateAdded": "2026-11-30",
+            "dueDate": "2026-12-03",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-125160",
+            "vendorProject": "TYPO3",
+            "product": "TYPO3 CMS",
+            "vulnerabilityName": "TYPO3 CMS Information Disclosure Vulnerability",
+            "dateAdded": "2026-11-30",
+            "dueDate": "2026-12-14",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-136716",
+            "vendorProject": "Drupal",
+            "product": "Core",
+            "vulnerabilityName": "Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability",
+            "dateAdded": "2026-11-27",
+            "dueDate": "2026-11-30",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-129243",
+            "vendorProject": "OSGeo",
+            "product": "GeoServer",
+            "vulnerabilityName": "OSGeo GeoServer Incorrect Authorization Vulnerability",
+            "dateAdded": "2026-11-27",
+            "dueDate": "2026-11-30",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-120705",
+            "vendorProject": "OSGeo",
+            "product": "GeoServer",
+            "vulnerabilityName": "OSGeo GeoServer XML Injection Vulnerability",
+            "dateAdded": "2026-11-27",
+            "dueDate": "2026-11-30",
+            "knownRansomwareCampaignUse": "Unknown"
+          },
+          {
+            "cveID": "CVE-2026-133469",
+            "vendorProject": "Vates",
+            "product": "Xen Orchestra",
+            "vulnerabilityName": "Vates Xen Orchestra Improper Validation of Specified Type of Input Vulnerability",
+            "dateAdded": "2026-11-25",
+            "dueDate": "2026-11-28",
+            "knownRansomwareCampaignUse": "Unknown"
+          }
+        ],
+        "top_vendors": [
+          {
+            "vendor": "Microsoft",
+            "count": 392
+          },
+          {
+            "vendor": "Cisco",
+            "count": 104
+          },
+          {
+            "vendor": "Apple",
+            "count": 96
+          },
+          {
+            "vendor": "Adobe",
+            "count": 83
+          },
+          {
+            "vendor": "Google",
+            "count": 77
+          }
+        ]
+      },
+      "reading": {
+        "signal_id": "cisa-kev-count",
+        "normalized_value": 1814,
+        "unit": "건",
+        "source_name": "CISA KEV 카탈로그 (cisagov/kev-data)",
+        "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+        "source_time": "2026-12-04T18:49:17.545Z",
+        "fetched_at": "2026-12-05T00:51:52.296Z",
+        "record_timezone": "Asia/Seoul",
+        "record_date": "2026-12-05"
+      }
     }
   ],
   "current_reading": {
     "signal_id": "cisa-kev-count",
-    "normalized_value": 1811,
+    "normalized_value": 1814,
     "unit": "건",
     "source_name": "CISA KEV 카탈로그 (cisagov/kev-data)",
     "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
-    "source_time": "2026-12-03T17:50:29.360Z",
-    "fetched_at": "2026-12-04T13:25:47.725Z",
+    "source_time": "2026-12-04T18:49:17.545Z",
+    "fetched_at": "2026-12-05T00:51:52.296Z",
     "record_timezone": "Asia/Seoul",
-    "record_date": "2026-12-04"
+    "record_date": "2026-12-05"
   },
   "status": {
     "freshness": "fresh",
     "error_code": "none"
   },
-  "last_delta": null,
+  "last_delta": 3,
   "last_comparison": {
-    "state": "insufficient",
-    "direction": null,
-    "magnitude": null,
-    "unit": null
+    "state": "comparable",
+    "direction": "increase",
+    "magnitude": 3,
+    "signed": 3,
+    "unit": "건",
+    "previous_record_date": "2026-12-04",
+    "previous_value": 1811
   },
   "last_run": {
     "fixture_id": null,
-    "virtual_now": "2026-12-04T13:25:47.725Z",
+    "virtual_now": "2026-12-05T00:51:52.296Z",
     "outcome": "success",
     "error_code": "none",
     "retry_after_seconds": null
   },
-  "sequence": 2,
+  "sequence": 3,
   "current_indicators": {
-    "catalog_version": "2026.12.03",
+    "catalog_version": "2026.12.04",
     "ransomware_known": 362,
-    "added_last_7d": 3,
-    "due_within_7d": 2,
+    "added_last_7d": 6,
+    "due_within_7d": 5,
     "recent": [
+      {
+        "cveID": "CVE-2026-80326",
+        "vendorProject": "Ping Identity",
+        "product": "PingIDM",
+        "vulnerabilityName": "Ping Identity PingIDM Improper Preservation of Permissions Vulnerability",
+        "dateAdded": "2026-12-04",
+        "dueDate": "2026-12-07",
+        "knownRansomwareCampaignUse": "Unknown"
+      },
+      {
+        "cveID": "CVE-2026-80325",
+        "vendorProject": "Ping Identity",
+        "product": "PingIDM",
+        "vulnerabilityName": "Ping Identity PingIDM Incorrect Permission Assignment for Critical Resource Vulnerability",
+        "dateAdded": "2026-12-04",
+        "dueDate": "2026-12-07",
+        "knownRansomwareCampaignUse": "Unknown"
+      },
+      {
+        "cveID": "CVE-2026-139934",
+        "vendorProject": "Microsoft",
+        "product": "Azure API Management (APIM)",
+        "vulnerabilityName": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
+        "dateAdded": "2026-12-04",
+        "dueDate": "2026-12-07",
+        "knownRansomwareCampaignUse": "Unknown"
+      },
       {
         "cveID": "CVE-2026-87887",
         "vendorProject": "Acronis",
@@ -242,39 +414,12 @@
         "dateAdded": "2026-11-25",
         "dueDate": "2026-11-28",
         "knownRansomwareCampaignUse": "Unknown"
-      },
-      {
-        "cveID": "CVE-2026-133324",
-        "vendorProject": "Mitel",
-        "product": "MiCollab",
-        "vulnerabilityName": "Mitel MiCollab Not Failing Securely Vulnerability",
-        "dateAdded": "2026-11-25",
-        "dueDate": "2026-11-28",
-        "knownRansomwareCampaignUse": "Unknown"
-      },
-      {
-        "cveID": "CVE-2026-133323",
-        "vendorProject": "Mitel",
-        "product": "MiCollab",
-        "vulnerabilityName": "Mitel MiCollab OS Command Injection Vulnerability",
-        "dateAdded": "2026-11-25",
-        "dueDate": "2026-11-28",
-        "knownRansomwareCampaignUse": "Unknown"
-      },
-      {
-        "cveID": "CVE-2026-133311",
-        "vendorProject": "Mitel",
-        "product": "MiCollab",
-        "vulnerabilityName": "Mitel MiCollab Weak Authentication Vulnerability",
-        "dateAdded": "2026-11-25",
-        "dueDate": "2026-12-09",
-        "knownRansomwareCampaignUse": "Unknown"
       }
     ],
     "top_vendors": [
       {
         "vendor": "Microsoft",
-        "count": 391
+        "count": 392
       },
       {
         "vendor": "Cisco",
@@ -294,5 +439,5 @@
       }
     ]
   },
-  "last_live_attempt_at": "2026-12-04T13:25:47.725Z"
+  "last_live_attempt_at": "2026-12-05T00:51:52.296Z"
 }
