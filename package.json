@@ -2,7 +2,8 @@
   "name": "external-data-dashboard",
   "private": true,
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "collect": "node scripts/collect.mjs"
+    "test": "node --test tests/replay.test.mjs",
+    "collect": "node scripts/collect.mjs",
+    "test:handover": "node --test tests/handover.test.mjs"
   }
 }
