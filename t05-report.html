@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; img-src 'self'">
+<meta name="referrer" content="no-referrer">
+<title>과제 5 비교 보고서 · AI 세션 간 인수인계와 작업 재개</title>
+<style>
+  :root { --bg:#0B0F17; --panel:#111827; --raised:#172033; --line:#243047; --text:#E8ECF3; --sub:#A9B3C4; --accent:#4C9AFF; --ok:#34D399; --warn:#FBBF24; --bad:#F87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 "Pretendard", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 36px 0 12px; padding-left: 10px; border-left: 3px solid var(--accent); }
+  p, li { color: var(--text); }
+  .sub { color: var(--sub); margin: 0 0 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--sub); font-weight: 600; font-size: 14px; background: var(--raised); }
+  td.num, th.num { text-align: right; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; }
+  code { background: var(--raised); padding: 1px 6px; border-radius: 6px; }
+  pre { background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; white-space: pre-wrap; }
+  .scroll { overflow-x: auto; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:999px; font-size:13px; font-weight:600; }
+  .ok { background:#0F3B2C; color:var(--ok); } .bad { background:#3B1515; color:var(--bad); } .warn { background:#3A2C0B; color:var(--warn); }
+  a { color: var(--accent); }
+  .kpis { display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .kpi { background: var(--panel); border:1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi b { display:block; font-size: 28px; }
+  .kpi span { color: var(--sub); font-size: 14px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>과제 5 비교 보고서</h1>
+  <p class="sub">AI 세션 간 컨텍스트 인수인계와 작업 재개 검증 · 2026-12-06 · 대상: 과제 4 KEV 관제판 "일별 기록 CSV 내보내기"</p>
+
+  <div class="kpis">
+    <div class="kpi"><span>고정 검사</span><b>10개</b><span>작업 전 고정, 변경 0건</span></div>
+    <div class="kpi"><span>공통 상한</span><b>60분 · 20회</b><span>A·B 동일</span></div>
+    <div class="kpi"><span>AI 1 (A) 최종</span><b>7/10</b><span>계획한 중단 시점</span></div>
+    <div class="kpi"><span>AI 2 (B) 최종</span><b>10/10</b><span>인계 문서만으로 완성</span></div>
+  </div>
+
+  <h2>1. 블라인드 비교표</h2>
+  <p class="sub">모델·서비스 이름은 가렸습니다. 두 AI는 서로 다른 서비스이며, 실제 이름은 플랫폼 과정 기록에만 남겼습니다.</p>
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>항목</th><th class="num">AI 1 (A, 작업 시작·중단)</th><th class="num">AI 2 (B, 이어받아 완성)</th></tr></thead>
+      <tbody>
+        <tr><td>실제 작업 시간</td><td class="num">6분</td><td class="num">25분</td></tr>
+        <tr><td>실제 요청 수</td><td class="num">5회</td><td class="num">5회</td></tr>
+        <tr><td>오류 회차 (고정 검사 10개 실행 중 FAIL이 1개 이상인 회차)</td><td class="num">1회</td><td class="num">0회</td></tr>
+        <tr><td>최종 검사 통과 수</td><td class="num">7/10</td><td class="num">10/10</td></tr>
+        <tr><td>상한 준수 (60분 · 20회)</td><td class="num"><span class="tag ok">준수</span></td><td class="num"><span class="tag ok">준수</span></td></tr>
+        <tr><td>시작 commit</td><td class="num"><a href="https://github.com/jaeminlee93/external-data-dashboard/commit/fa1ddeddf0de15de354a3d62d2b68579c40f0bcc"><code>fa1dded</code></a></td><td class="num"><a href="https://github.com/jaeminlee93/external-data-dashboard/commit/e7a7474d9b5b06cfca1be8eac358b6f87e107f72"><code>e7a7474</code></a></td></tr>
+        <tr><td>종료 commit</td><td class="num"><a href="https://github.com/jaeminlee93/external-data-dashboard/commit/e7a7474d9b5b06cfca1be8eac358b6f87e107f72"><code>e7a7474</code></a></td><td class="num"><a href="https://github.com/jaeminlee93/external-data-dashboard/commit/5133091495d8fab39c7cf8bc886e7a7d61a540dd"><code>5133091</code></a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub">오류 회차: AI 1은 중단 시점 실행 1회가 7/10(FAIL 3)이었습니다. AI 2는 고정 검사 실행이 모두 10/10이었습니다. AI 2의 첫 시도는 작업 공간의 파일 쓰기 권한 오류로 멈췄으나, 검사 실행 전 단계라 오류 회차에 넣지 않았습니다. 재작업량(추가·삭제 줄 수)은 제출 후 채점기가 commit 쌍으로 계산합니다.</p>
+
+  <h2>2. 작업 기록 순서</h2>
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>순서</th><th>기록</th><th>시각 (KST)</th><th>근거</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>고정 검사 10개 commit (시작 상태 0/10)</td><td>19:00</td><td><code>fa1dded</code></td></tr>
+        <tr><td>1</td><td>AI A 시작</td><td>19:03</td><td>플랫폼 과정 기록</td></tr>
+        <tr><td>2</td><td>AI A 종료·인계 (코드 + 인수인계 문서)</td><td>19:06 commit</td><td><code>e7a7474</code>, 플랫폼 과정 기록</td></tr>
+        <tr><td>3</td><td>AI B 시작 (저장소 + 인수인계 문서만 제공)</td><td>19:10</td><td>플랫폼 과정 기록</td></tr>
+        <tr><td>4</td><td>AI B 종료 (10/10)</td><td>19:32 commit</td><td><code>5133091</code>, 플랫폼 과정 기록</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>3. 고정 검사 10개</h2>
+  <p class="sub">파일: <a href="https://github.com/jaeminlee93/external-data-dashboard/blob/5133091495d8fab39c7cf8bc886e7a7d61a540dd/tests/handover.test.mjs"><code>tests/handover.test.mjs</code></a> · 실행: <code>npm run test:handover</code> · 시작부터 끝까지 삭제·조건 완화·기대값 변경 0건</p>
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>ID</th><th>입력</th><th>기대값</th><th>AI 1 종료</th><th>AI 2 종료</th></tr></thead>
+      <tbody>
+        <tr><td>H01</td><td>빈 상태</td><td>BOM + 머리글 + CRLF</td><td><span class="tag ok">통과</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H02</td><td>기록 1건</td><td>머리글 + 데이터 1줄이 정확히 일치</td><td><span class="tag ok">통과</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H03</td><td>12-05, 12-04 순으로 입력</td><td>12-04, 12-05 순 출력</td><td><span class="tag ok">통과</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H04</td><td>source_name <code>CISA, KEV</code></td><td><code>"CISA, KEV"</code></td><td><span class="tag bad">실패</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H05</td><td>source_name <code>CISA "KEV"</code></td><td><code>"CISA ""KEV"""</code></td><td><span class="tag bad">실패</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H06</td><td>source_name에 줄바꿈</td><td>따옴표로 감싸고 CRLF 기준 3줄</td><td><span class="tag bad">실패</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H07</td><td>값 1811, 1468.12</td><td><code>1811</code>, <code>1468.12</code> (쉼표 없음)</td><td><span class="tag ok">통과</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H08</td><td>timeout 실패 뒤</td><td>실패 전과 같은 CSV</td><td><span class="tag ok">통과</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H09</td><td>호출 전후 상태</td><td>입력 상태 변화 없음</td><td><span class="tag ok">통과</span></td><td><span class="tag ok">통과</span></td></tr>
+        <tr><td>H10</td><td><code>null</code>, <code>{}</code></td><td>함수 존재 + TypeError</td><td><span class="tag ok">통과</span></td><td><span class="tag ok">통과</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>4. 인수인계 문서 (7개 항목)</h2>
+  <p class="sub">저장소 파일: <a href="https://github.com/jaeminlee93/external-data-dashboard/blob/e7a7474d9b5b06cfca1be8eac358b6f87e107f72/HANDOVER.md"><code>HANDOVER.md</code></a> · 버전 ID <code>e7a7474d9b5b06cfca1be8eac358b6f87e107f72</code> = AI A 종료 commit</p>
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>항목</th><th>요지</th></tr></thead>
+      <tbody>
+        <tr><td>1. 목표</td><td><code>toDailyCsv</code>(BOM·CRLF·정렬·RFC 4180) + "CSV 내려받기" 버튼. 완료 조건 10/10, 기존 18/18 유지</td></tr>
+        <tr><td>2. 현재 상태</td><td>정렬·머리글·BOM·CRLF·입력 검사 구현. 따옴표 감싸기와 버튼 미구현</td></tr>
+        <tr><td>3. 실행 명령</td><td>Node 20+, 설치 없음: <code>git clone</code> → <code>npm run test:handover</code> → <code>npm test</code></td></tr>
+        <tr><td>4. 통과 검사</td><td>7/10. 처음 실패는 H04</td></tr>
+        <tr><td>5. 남은 문제</td><td><code>csvField</code>에 RFC 4180 규칙 없음, 버튼 없음</td></tr>
+        <tr><td>6. 다음 작업</td><td>csvField → 버튼 → 다운로드 → 0건 처리 → 캐시 버전 → 재검사</td></tr>
+        <tr><td>7. 변경 금지 범위</td><td>고정 검사, 기존 테스트·fixture·데이터·워크플로, 기존 함수 동작, 탭 구조, innerHTML 금지</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>5. 새 작업 디렉터리 재현과 인계 확인</h2>
+  <div class="panel">
+    <ul>
+      <li><b>재현:</b> A 종료 commit을 새 폴더에 받아 인수인계 문서의 실행 명령을 그대로 실행했습니다. 결과는 <code>npm run test:handover</code> 7/10, <code>npm test</code> 18/18로 문서와 같았습니다. 설치 단계·환경 변수 없이 실행됐습니다.</li>
+      <li><b>B가 받은 자료:</b> 저장소 ZIP(A 종료 commit 상태)과 인수인계 문서뿐입니다. A 세션의 대화 내용은 주지 않았습니다.</li>
+      <li><b>인계 내용 일치:</b> 플랫폼에 남긴 인계문과 B에게 보낸 인계문 본문은 같습니다. 다만 B에게 보낸 첫 메시지 끝에 진행 안내 문장 1줄(“파일 내용을 달라고 하면 첨부하세요… 1회째입니다”)이 실수로 함께 붙어 갔습니다. 기술 정보는 들어 있지 않습니다.</li>
+      <li><b>인계 누락:</b> 없음. B는 이전 대화 내용을 요구하지 않았고, 문서의 "다음 작업" 순서대로 진행해 10/10을 냈습니다. 그래서 문서를 고치지 않았습니다.</li>
+      <li><b>B 변경 범위:</b> <code>core.js</code>(csvField), <code>app.js</code>(내려받기), <code>index.html</code>(버튼, kev-5) 3개 파일. 변경 금지 파일은 바뀌지 않았습니다.</li>
+    </ul>
+  </div>
+
+  <h2>6. 다음 작업의 도구 선택 기준</h2>
+  <div class="panel">
+    <p>검사와 인수인계 문서를 먼저 고정해 두면 어느 AI로도 이어서 완성할 수 있었으므로, 다음 작업은 같은 검사를 더 적은 시간·요청으로 통과시키는 도구를 우선하고, 막히면 인수인계 문서를 고쳐 다른 도구로 넘긴다.</p>
+  </div>
+
+  <h2>7. 직접 판단한 것</h2>
+  <div class="panel">
+    <ul>
+      <li>개선 대상을 테스트가 이미 있는 과제 4로 정하고, 입력·출력이 분명한 CSV 내보내기를 기능으로 골랐습니다.</li>
+      <li>A는 따옴표 처리와 버튼을 남기고 일부러 멈추게 해, 인수인계 문서만으로 B가 이어갈 수 있는지 확인했습니다.</li>
+      <li>B에게 코드 파일을 직접 고쳐 주지 않고, B가 준 파일을 그대로 반영해 내 PC에서 다시 검사했습니다.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
