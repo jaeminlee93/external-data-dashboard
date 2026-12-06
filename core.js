@@ -250,11 +250,49 @@
     };
   }
 
+  /* 일별 기록 CSV 내보내기 (과제 5)
+     - UTF-8 BOM + 머리글 + CRLF, record_date 오름차순
+     - TODO(인계): 쉼표·큰따옴표·줄바꿈이 든 값의 RFC 4180 감싸기(csvField)는 아직 구현하지 않음 */
+  const CSV_COLUMNS = Object.freeze([
+    'record_date', 'normalized_value', 'unit', 'source_name', 'source_url',
+    'source_time', 'fetched_at', 'record_timezone', 'record_id'
+  ]);
+
+  function csvField(v) {
+    if (v === null || v === undefined) return '';
+    return String(v); // TODO(인계): RFC 4180 감싸기 필요
+  }
+
+  function toDailyCsv(state) {
+    if (!state || typeof state !== 'object' || !Array.isArray(state.daily_readings)) {
+      throw new TypeError('state.daily_readings must be an array');
+    }
+    const rows = state.daily_readings.slice().sort((a, b) => a.record_date.localeCompare(b.record_date));
+    const lines = [CSV_COLUMNS.join(',')];
+    for (const r of rows) {
+      const rd = r.reading || {};
+      const rec = {
+        record_date: r.record_date,
+        normalized_value: r.normalized_value,
+        unit: r.unit,
+        source_name: rd.source_name,
+        source_url: rd.source_url,
+        source_time: rd.source_time,
+        fetched_at: rd.fetched_at,
+        record_timezone: rd.record_timezone,
+        record_id: r.record_id
+      };
+      lines.push(CSV_COLUMNS.map((k) => csvField(rec[k])).join(','));
+    }
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
   return {
     SIGNAL_ID, UNIT, SOURCE_NAME, SOURCE_URL, RECORD_TIMEZONE, LIVE_DEADLINE_MS,
     NORMALIZED_KEYS, ERROR_CODES,
     kstDate, validateNormalizedReading, validateStatus, resetEvaluationState,
     comparisonFor, roundValue, applySuccessfulReading, applyError,
-    classifyHttpStatus, runFixture, addDays, normalizeKev, computeKevIndicators
+    classifyHttpStatus, runFixture, addDays, normalizeKev, computeKevIndicators,
+    CSV_COLUMNS, toDailyCsv
   };
 });
