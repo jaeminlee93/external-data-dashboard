@@ -150,8 +150,8 @@
       "normalized_value": 1814,
       "unit": "건",
       "first_fetched_at": "2026-12-05T00:51:52.296Z",
-      "last_fetched_at": "2026-12-05T00:51:52.296Z",
-      "update_count": 1,
+      "last_fetched_at": "2026-12-05T01:12:22.764Z",
+      "update_count": 2,
       "raw_ref": "data/raw/2026-12-05.json",
       "indicators": {
         "catalog_version": "2026.12.04",
@@ -280,7 +280,7 @@
         "source_name": "CISA KEV 카탈로그 (cisagov/kev-data)",
         "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
         "source_time": "2026-12-04T18:49:17.545Z",
-        "fetched_at": "2026-12-05T00:51:52.296Z",
+        "fetched_at": "2026-12-05T01:12:22.764Z",
         "record_timezone": "Asia/Seoul",
         "record_date": "2026-12-05"
       }
@@ -293,7 +293,7 @@
     "source_name": "CISA KEV 카탈로그 (cisagov/kev-data)",
     "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
     "source_time": "2026-12-04T18:49:17.545Z",
-    "fetched_at": "2026-12-05T00:51:52.296Z",
+    "fetched_at": "2026-12-05T01:12:22.764Z",
     "record_timezone": "Asia/Seoul",
     "record_date": "2026-12-05"
   },
@@ -313,12 +313,12 @@
   },
   "last_run": {
     "fixture_id": null,
-    "virtual_now": "2026-12-05T00:51:52.296Z",
+    "virtual_now": "2026-12-05T01:12:22.764Z",
     "outcome": "success",
     "error_code": "none",
     "retry_after_seconds": null
   },
-  "sequence": 3,
+  "sequence": 4,
   "current_indicators": {
     "catalog_version": "2026.12.04",
     "ransomware_known": 362,
@@ -439,5 +439,5 @@
       }
     ]
   },
-  "last_live_attempt_at": "2026-12-05T00:51:52.296Z"
+  "last_live_attempt_at": "2026-12-05T01:12:22.764Z"
 }
