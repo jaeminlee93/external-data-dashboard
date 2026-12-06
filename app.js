@@ -191,6 +191,27 @@
    * 탭 1: 실시간 관제
    * ========================================================= */
   let liveLoading = false;
+  let liveState = null;
+
+  function updateCsvButton() {
+    const button = $('csv-download');
+    if (button) button.disabled = !liveState || !liveState.daily_readings.length;
+  }
+
+  function downloadDailyCsv() {
+    if (!liveState || !liveState.daily_readings.length) return;
+    const csv = Core.toDailyCsv(liveState);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = el('a', {
+      href: objectUrl,
+      download: `kev-daily-${Core.kstDate(new Date().toISOString())}.csv`
+    });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
 
   // raw_ref 를 같은 출처의 상대 경로로만 허용
   function rawUrl(ref) {
@@ -212,8 +233,12 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const st = await res.json();
       if (!st || !Array.isArray(st.daily_readings)) throw new Error('형식이 다릅니다');
+      liveState = st;
       renderLive(st);
+      updateCsvButton();
     } catch (e) {
+      liveState = null;
+      updateCsvButton();
       const box = $('live-load-error');
       box.textContent = `data/daily.json을 불러오지 못했습니다 (${e.message}). 잠시 뒤 다시 불러오기를 누르세요.`;
       box.hidden = false;
@@ -865,6 +890,7 @@
 
   /* ---------- 이벤트 연결 ---------- */
   $('live-reload').addEventListener('click', loadLive);
+  $('csv-download').addEventListener('click', downloadDailyCsv);
   document.querySelectorAll('#scenario-buttons .seg-btn').forEach((b) => {
     b.addEventListener('click', () => { runScenario(b.dataset.scenario).catch(() => {}); });
   });

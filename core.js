@@ -252,7 +252,8 @@
 
   /* 일별 기록 CSV 내보내기 (과제 5)
      - UTF-8 BOM + 머리글 + CRLF, record_date 오름차순
-     - TODO(인계): 쉼표·큰따옴표·줄바꿈이 든 값의 RFC 4180 감싸기(csvField)는 아직 구현하지 않음 */
+     - RFC 4180: 쉼표·큰따옴표·CR/LF가 포함된 필드는 큰따옴표로 감싸고
+       필드 안의 큰따옴표는 두 번 씁니다. */
   const CSV_COLUMNS = Object.freeze([
     'record_date', 'normalized_value', 'unit', 'source_name', 'source_url',
     'source_time', 'fetched_at', 'record_timezone', 'record_id'
@@ -260,7 +261,8 @@
 
   function csvField(v) {
     if (v === null || v === undefined) return '';
-    return String(v); // TODO(인계): RFC 4180 감싸기 필요
+    const value = String(v);
+    return /[\",\r\n]/.test(value) ? `\"${value.replace(/\"/g, '\"\"')}\"` : value;
   }
 
   function toDailyCsv(state) {
